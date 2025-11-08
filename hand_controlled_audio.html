@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Hand Gesture Audio Controller</title>
+        <link rel="stylesheet" href="styles.css" />
+    </head>
+    <body>
+        <div class="container">
+            <h1>🎵 Hand Gesture Audio Controller 🖐️</h1>
+            <p class="subtitle">
+                Rotate your index finger to control audio playback speed and
+                direction
+            </p>
+
+            <div class="loading" id="loadingMessage">
+                <h3>Loading Hand Detection...</h3>
+                <p>Please allow camera access when prompted</p>
+            </div>
+
+            <div class="error-message" id="errorMessage"></div>
+
+            <div class="main-grid" id="mainContent" style="display: none">
+                <!-- Video Section -->
+                <div class="video-section">
+                    <h3>Hand Detection</h3>
+                    <div class="video-wrapper">
+                        <video id="inputVideo"></video>
+                        <canvas id="outputCanvas"></canvas>
+                        <div class="detection-overlay" id="detectionStatus">
+                            <span id="rotationText">No Hand Detected</span>
+                        </div>
+                    </div>
+
+                    <div class="status-section">
+                        <div class="status-card">
+                            <div class="status-label">Direction</div>
+                            <div class="status-value" id="currentDirection">
+                                <span class="rotation-indicator">⊙</span>
+                            </div>
+                        </div>
+                        <div class="status-card">
+                            <div class="status-label">Rotation Angle</div>
+                            <div class="status-value" id="angleDisplay">0°</div>
+                        </div>
+                        <div class="status-card">
+                            <div class="status-label">Rotation Speed</div>
+                            <div class="status-value" id="rotationSpeed">
+                                0°/s
+                            </div>
+                        </div>
+                        <div class="status-card">
+                            <div class="status-label">Hand Status</div>
+                            <div class="status-value" id="fingerStatus">❌</div>
+                        </div>
+                        <div class="status-card">
+                            <div class="status-label">Playback State</div>
+                            <div class="status-value" id="playbackState">
+                                Idle
+                            </div>
+                        </div>
+                        <div class="status-card">
+                            <div class="status-label">Control Mode</div>
+                            <div class="status-value" id="controlMode">
+                                Gesture
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Audio Section -->
+                <div class="audio-section">
+                    <h3>Audio Controls</h3>
+
+                    <div class="upload-section">
+                        <input type="file" id="audioFile" accept="audio/*" />
+                        <button class="load-default-btn" id="loadDefaultBtn">
+                            Load Test Audio
+                        </button>
+                    </div>
+
+                    <!-- Hidden HTML5 audio element -->
+                    <audio id="htmlAudioElement" preload="auto"></audio>
+
+                    <div
+                        id="controls"
+                        class="controls-wrapper"
+                        style="display: none"
+                    >
+                        <div class="time-section">
+                            <div class="time-display">
+                                <span id="currentTime">0:00</span>
+                                <span id="duration">0:00</span>
+                            </div>
+                            <input
+                                type="range"
+                                id="seekBar"
+                                min="0"
+                                max="100"
+                                value="0"
+                                step="0.1"
+                            />
+                        </div>
+
+                        <div class="speed-section">
+                            <div class="speed-display">
+                                <div class="speed-item">
+                                    <div class="speed-label">Target Speed</div>
+                                    <div class="speed-value" id="speedValue">
+                                        0.00x
+                                    </div>
+                                </div>
+                                <div class="speed-item">
+                                    <div class="speed-label">
+                                        Filtered Speed
+                                    </div>
+                                    <div
+                                        class="speed-value"
+                                        id="filteredSpeedValue"
+                                    >
+                                        0.00x
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Removed state display section for cleaner UI -->
+
+                            <div>
+                                <label>Speed Smoothing</label>
+                                <input
+                                    type="range"
+                                    id="alphaSlider"
+                                    min="0.001"
+                                    max="0.1"
+                                    value="0.02"
+                                    step="0.001"
+                                />
+                                <div class="param-desc">
+                                    Left = smoother, Right = more responsive
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="button-section">
+                            <button class="control-btn" id="playBtn">
+                                ▶ Play
+                            </button>
+                            <button
+                                class="control-btn"
+                                id="pauseBtn"
+                                style="display: none"
+                            >
+                                ⏸ Pause
+                            </button>
+                            <button class="control-btn" id="resetBtn">
+                                ⏮ Reset
+                            </button>
+                        </div>
+
+                        <div class="params-section">
+                            <h3>Advanced Parameters</h3>
+                            <div class="param-grid">
+                                <div class="param-item">
+                                    <label>Segment Duration (s)</label>
+                                    <input
+                                        type="number"
+                                        id="segmentDuration"
+                                        value="2.0"
+                                        step="0.1"
+                                        min="0.5"
+                                        max="5"
+                                    />
+                                    <span class="param-desc"
+                                        >Chunk duration for reverse</span
+                                    >
+                                </div>
+                                <div class="param-item">
+                                    <label>Segment Step (s)</label>
+                                    <input
+                                        type="number"
+                                        id="segmentStep"
+                                        value="1.5"
+                                        step="0.1"
+                                        min="0.1"
+                                        max="4"
+                                    />
+                                    <span class="param-desc"
+                                        >Distance between chunks</span
+                                    >
+                                </div>
+                                <div class="param-item">
+                                    <label>Segment Interval (ms)</label>
+                                    <input
+                                        type="number"
+                                        id="segmentInterval"
+                                        value="1200"
+                                        step="50"
+                                        min="100"
+                                        max="3000"
+                                    />
+                                    <span class="param-desc"
+                                        >Time between chunks</span
+                                    >
+                                </div>
+                                <div class="param-item">
+                                    <label>Fade Duration (s)</label>
+                                    <input
+                                        type="number"
+                                        id="fadeDuration"
+                                        value="0.25"
+                                        step="0.05"
+                                        min="0"
+                                        max="1"
+                                    />
+                                    <span class="param-desc"
+                                        >Crossfade time</span
+                                    >
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="info-section">
+                <h3>How to Use:</h3>
+                <ul>
+                    <li>📸 Allow camera access to enable hand tracking</li>
+                    <li>🎵 Load an audio file or use the test audio</li>
+                    <li>✋ Hold your hand up with index finger extended</li>
+                    <li>
+                        🔄 Rotate your hand clockwise to play forward (faster)
+                    </li>
+                    <li>
+                        🔄 Rotate counter-clockwise to play backward (reverse)
+                    </li>
+                    <li>⏹ Keep hand still to maintain current speed</li>
+                    <li>
+                        🎚️ Adjust smoothing (Alpha) for more or less responsive
+                        control
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- MediaPipe Dependencies -->
+        <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/@mediapipe/control_utils/control_utils.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+
+        <script src="script.js"></script>
+    </body>
+</html>
